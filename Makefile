@@ -1,0 +1,59 @@
+# Executables (local)
+DOCKER_COMP = docker compose
+
+# Docker containers
+PHP_CONT = $(DOCKER_COMP) exec php
+
+# Executables
+PHP      = $(PHP_CONT) php
+COMPOSER = $(PHP_CONT) composer
+SYMFONY  = $(PHP) bin/console
+
+# Misc
+.DEFAULT_GOAL = help
+.PHONY        : help build up start down logs sh composer sf cc test check
+
+## —— Docker ————————————————————————————————————————————————————————————————
+help: ## Affiche cette aide
+	@grep -E '(^[a-zA-Z0-9\./_-]+:.*?##.*$$)|(^##)' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}{printf "\033[32m%-20s\033[0m %s\n", $$1, $$2}' | sed -e 's/\[32m##/[33m/'
+
+build: ## Construit les images Docker
+	@$(DOCKER_COMP) build --pull
+
+up: ## Démarre les conteneurs et attend qu'ils soient prêts
+	@$(DOCKER_COMP) up --detach --wait
+
+start: build up ## Construit puis démarre les conteneurs
+
+down: ## Arrête les conteneurs
+	@$(DOCKER_COMP) down --remove-orphans
+
+logs: ## Affiche les logs en continu
+	@$(DOCKER_COMP) logs --tail=0 --follow
+
+sh: ## Ouvre un shell dans le conteneur PHP
+	@$(PHP_CONT) sh
+
+## —— Composer / Symfony ————————————————————————————————————————————————————
+composer: ## Lance composer, ex : make composer c='req symfony/orm-pack'
+	@$(eval c ?=)
+	@$(COMPOSER) $(c)
+
+sf: ## Lance bin/console, ex : make sf c=about
+	@$(eval c ?=)
+	@$(SYMFONY) $(c)
+
+cc: c=cache:clear ## Vide le cache
+cc: sf
+
+## —— Qualité ———————————————————————————————————————————————————————————————
+test: ## Lance PHPUnit, ex : make test c="--filter HomeTest"
+	@$(eval c ?=)
+	@$(DOCKER_COMP) exec -e APP_ENV=test php bin/phpunit $(c)
+
+check: ## Vérifications (lint, mapping Doctrine, tests)
+	@$(SYMFONY) lint:container
+	@$(SYMFONY) lint:yaml config
+	@$(SYMFONY) lint:twig templates
+	@$(SYMFONY) doctrine:schema:validate --skip-sync
+	@$(MAKE) --no-print-directory test
