@@ -55,5 +55,5 @@ check: ## Vérifications (lint, mapping Doctrine, tests)
 	@$(SYMFONY) lint:container
 	@$(SYMFONY) lint:yaml config
 	@$(SYMFONY) lint:twig templates
-	@$(SYMFONY) doctrine:schema:validate --skip-sync
+	@$(SYMFONY) doctrine:schema:validate
 	@$(MAKE) --no-print-directory test
