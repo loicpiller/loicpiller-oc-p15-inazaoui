@@ -19,7 +19,7 @@ class FrontTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    public function providePages(): iterable
+    public static function providePages(): iterable
     {
         yield 'home' => ['/'];
         yield 'guests' => ['/guests'];

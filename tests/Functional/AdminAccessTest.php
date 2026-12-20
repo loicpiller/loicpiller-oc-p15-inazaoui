@@ -21,7 +21,7 @@ class AdminAccessTest extends WebTestCase
         self::assertResponseRedirects('http://localhost/login');
     }
 
-    public function provideProtectedUrls(): iterable
+    public static function provideProtectedUrls(): iterable
     {
         yield 'media list' => ['/admin/media'];
         yield 'media add' => ['/admin/media/add'];
@@ -43,7 +43,7 @@ class AdminAccessTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    public function provideAdminPages(): iterable
+    public static function provideAdminPages(): iterable
     {
         yield 'media list' => ['/admin/media'];
         yield 'media add' => ['/admin/media/add'];
