@@ -22,7 +22,7 @@ class ImportLegacyBackupCommand extends Command
     /**
      * Schema version the legacy dumps were taken from.
      */
-    private const BASELINE_MIGRATION = 'DoctrineMigrations\Version20261219210058';
+    private const BASELINE_MIGRATION = 'App\Migrations\Version20261219210058';
 
     /**
      * Import order follows foreign keys: media references user and album.
