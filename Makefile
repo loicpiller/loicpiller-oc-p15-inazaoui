@@ -11,7 +11,7 @@ SYMFONY  = $(PHP) bin/console
 
 # Misc
 .DEFAULT_GOAL = help
-.PHONY        : help build up start down logs sh composer sf cc fixtures test check
+.PHONY        : help build up start down logs sh composer sf cc fixtures test-db test check
 
 ## —— Docker ————————————————————————————————————————————————————————————————
 help: ## Affiche cette aide
@@ -50,7 +50,12 @@ fixtures: ## Recharge la base avec les fixtures
 	@$(SYMFONY) doctrine:fixtures:load --no-interaction
 
 ## —— Qualité ———————————————————————————————————————————————————————————————
-test: ## Lance PHPUnit, ex : make test c="--filter HomeTest"
+test-db: ## Prépare la base de test (création, migrations, fixtures)
+	@$(SYMFONY) --env=test doctrine:database:create --if-not-exists --quiet
+	@$(SYMFONY) --env=test doctrine:migrations:migrate --no-interaction --allow-no-migration --quiet
+	@$(SYMFONY) --env=test doctrine:fixtures:load --no-interaction --quiet
+
+test: test-db ## Lance PHPUnit, ex : make test c="--filter HomeTest"
 	@$(eval c ?=)
 	@$(DOCKER_COMP) exec -e APP_ENV=test php bin/phpunit $(c)
 
