@@ -11,7 +11,7 @@ SYMFONY  = $(PHP) bin/console
 
 # Misc
 .DEFAULT_GOAL = help
-.PHONY        : help build up start down logs sh composer sf cc test check
+.PHONY        : help build up start down logs sh composer sf cc fixtures test check
 
 ## —— Docker ————————————————————————————————————————————————————————————————
 help: ## Affiche cette aide
@@ -46,6 +46,9 @@ sf: ## Lance bin/console, ex : make sf c=about
 cc: c=cache:clear ## Vide le cache
 cc: sf
 
+fixtures: ## Recharge la base avec les fixtures
+	@$(SYMFONY) doctrine:fixtures:load --no-interaction
+
 ## —— Qualité ———————————————————————————————————————————————————————————————
 test: ## Lance PHPUnit, ex : make test c="--filter HomeTest"
 	@$(eval c ?=)
@@ -55,5 +58,5 @@ check: ## Vérifications (lint, mapping Doctrine, tests)
 	@$(SYMFONY) lint:container
 	@$(SYMFONY) lint:yaml config
 	@$(SYMFONY) lint:twig templates
-	@$(SYMFONY) doctrine:schema:validate --skip-sync
+	@$(SYMFONY) doctrine:schema:validate
 	@$(MAKE) --no-print-directory test

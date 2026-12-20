@@ -15,6 +15,11 @@ make start            # ou : docker compose build --pull && docker compose up --
 ```
 
 Le site est ensuite disponible sur <https://localhost> (accepter le certificat auto-signé).
+Les migrations sont appliquées au démarrage ; pour charger les données de développement :
+
+```bash
+make fixtures         # ou : docker compose exec php bin/console doctrine:fixtures:load
+```
 
 ## Commandes utiles
 
@@ -25,6 +30,7 @@ Le site est ensuite disponible sur <https://localhost> (accepter le certificat a
 | `make sh` | Shell dans le conteneur PHP |
 | `make sf c=about` | Lance une commande `bin/console` |
 | `make composer c='req vendor/package'` | Lance une commande Composer |
+| `make fixtures` | Recharge la base avec les fixtures |
 | `make test` | Lance PHPUnit |
 | `make check` | Vérifications (lint, mapping Doctrine, tests) |
 
@@ -38,6 +44,21 @@ Pour se connecter avec le compte de Ina, il faut utiliser les identifiants suiva
 
 Vous trouverez dans le fichier `backup.zip` un dump SQL anonymisé de la base de données et toutes les images qui se trouvaient dans le dossier `public/uploads`.
 Faudrait peut être trouver une meilleure solution car le fichier est très gros, il fait plus de 1Go.
+
+Pour l'importer dans une base vide (schéma de la sauvegarde, données, images, puis migrations suivantes) :
+
+```bash
+unzip backup.zip -x '__MACOSX/*' -d backup
+docker compose cp backup php:/tmp/backup
+docker compose exec php bin/console app:legacy:import /tmp/backup
+```
+
+Pour repartir d'une base vide :
+
+```bash
+docker compose exec php bin/console doctrine:database:drop --force
+docker compose exec php bin/console doctrine:database:create
+```
 
 ## Production
 
