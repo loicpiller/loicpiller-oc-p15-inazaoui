@@ -4,7 +4,7 @@
     "minimum-stability": "stable",
     "prefer-stable": true,
     "require": {
-        "php": ">=8.3",
+        "php": ">=8.5",
         "ext-ctype": "*",
         "ext-iconv": "*",
         "doctrine/dbal": "^3",
@@ -55,7 +55,7 @@
         },
         "sort-packages": true,
         "platform": {
-            "php": "8.3"
+            "php": "8.5"
         }
     },
     "autoload": {
