@@ -10,9 +10,7 @@ use Symfony\Component\Routing\Annotation\Route;
 
 class MediaController extends AbstractController
 {
-    /**
-     * @Route("/admin/media", name="admin_media_index")
-     */
+    #[Route('/admin/media', name: 'admin_media_index')]
     public function index(Request $request)
     {
         $page = $request->query->getInt('page', 1);
@@ -38,9 +36,7 @@ class MediaController extends AbstractController
         ]);
     }
 
-    /**
-     * @Route("/admin/media/add", name="admin_media_add")
-     */
+    #[Route('/admin/media/add', name: 'admin_media_add')]
     public function add(Request $request)
     {
         $media = new Media();
@@ -62,9 +58,7 @@ class MediaController extends AbstractController
         return $this->render('admin/media/add.html.twig', ['form' => $form->createView()]);
     }
 
-    /**
-     * @Route("/admin/media/delete/{id}", name="admin_media_delete")
-     */
+    #[Route('/admin/media/delete/{id}', name: 'admin_media_delete')]
     public function delete(int $id)
     {
         $media = $this->getDoctrine()->getRepository(Media::class)->find($id);
