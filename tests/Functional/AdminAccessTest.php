@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Tests\Functional;
+
+use App\Repository\AlbumRepository;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+class AdminAccessTest extends WebTestCase
+{
+    /**
+     * Delete routes are included: anonymous users must be stopped before the controller runs.
+     *
+     * @dataProvider provideProtectedUrls
+     */
+    public function testAnonymousIsRedirectedToLogin(string $url): void
+    {
+        $client = static::createClient();
+        $client->request('GET', $url);
+
+        self::assertResponseRedirects('http://localhost/login');
+    }
+
+    public function provideProtectedUrls(): iterable
+    {
+        yield 'media list' => ['/admin/media'];
+        yield 'media add' => ['/admin/media/add'];
+        yield 'media delete' => ['/admin/media/delete/1'];
+        yield 'album list' => ['/admin/album'];
+        yield 'album add' => ['/admin/album/add'];
+        yield 'album update' => ['/admin/album/update/1'];
+        yield 'album delete' => ['/admin/album/delete/1'];
+    }
+
+    /**
+     * @dataProvider provideAdminPages
+     */
+    public function testAdminPageIsSuccessfulForIna(string $url): void
+    {
+        $client = $this->createClientLoggedAsIna();
+        $client->request('GET', $url);
+
+        self::assertResponseIsSuccessful();
+    }
+
+    public function provideAdminPages(): iterable
+    {
+        yield 'media list' => ['/admin/media'];
+        yield 'media add' => ['/admin/media/add'];
+        yield 'album list' => ['/admin/album'];
+        yield 'album add' => ['/admin/album/add'];
+    }
+
+    public function testAlbumUpdatePageIsSuccessfulForIna(): void
+    {
+        $client = $this->createClientLoggedAsIna();
+        $album = static::getContainer()->get(AlbumRepository::class)->findOneBy([]);
+
+        $client->request('GET', '/admin/album/update/'.$album->getId());
+
+        self::assertResponseIsSuccessful();
+    }
+
+    private function createClientLoggedAsIna(): KernelBrowser
+    {
+        $client = static::createClient();
+        $ina = static::getContainer()->get('security.user.provider.concrete.app_user_provider')->loadUserByIdentifier('ina');
+
+        return $client->loginUser($ina);
+    }
+}
