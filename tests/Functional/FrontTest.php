@@ -4,13 +4,12 @@ namespace App\Tests\Functional;
 
 use App\Repository\AlbumRepository;
 use App\Repository\UserRepository;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class FrontTest extends WebTestCase
 {
-    /**
-     * @dataProvider providePages
-     */
+    #[DataProvider('providePages')]
     public function testPageIsSuccessful(string $url): void
     {
         $client = static::createClient();
@@ -19,7 +18,7 @@ class FrontTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    public function providePages(): iterable
+    public static function providePages(): iterable
     {
         yield 'home' => ['/'];
         yield 'guests' => ['/guests'];

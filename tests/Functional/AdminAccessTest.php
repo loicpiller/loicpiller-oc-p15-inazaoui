@@ -3,6 +3,7 @@
 namespace App\Tests\Functional;
 
 use App\Repository\AlbumRepository;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -10,9 +11,8 @@ class AdminAccessTest extends WebTestCase
 {
     /**
      * Delete routes are included: anonymous users must be stopped before the controller runs.
-     *
-     * @dataProvider provideProtectedUrls
      */
+    #[DataProvider('provideProtectedUrls')]
     public function testAnonymousIsRedirectedToLogin(string $url): void
     {
         $client = static::createClient();
@@ -21,7 +21,7 @@ class AdminAccessTest extends WebTestCase
         self::assertResponseRedirects('http://localhost/login');
     }
 
-    public function provideProtectedUrls(): iterable
+    public static function provideProtectedUrls(): iterable
     {
         yield 'media list' => ['/admin/media'];
         yield 'media add' => ['/admin/media/add'];
@@ -32,9 +32,7 @@ class AdminAccessTest extends WebTestCase
         yield 'album delete' => ['/admin/album/delete/1'];
     }
 
-    /**
-     * @dataProvider provideAdminPages
-     */
+    #[DataProvider('provideAdminPages')]
     public function testAdminPageIsSuccessfulForIna(string $url): void
     {
         $client = $this->createClientLoggedAsIna();
@@ -43,7 +41,7 @@ class AdminAccessTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    public function provideAdminPages(): iterable
+    public static function provideAdminPages(): iterable
     {
         yield 'media list' => ['/admin/media'];
         yield 'media add' => ['/admin/media/add'];
