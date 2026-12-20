@@ -3,6 +3,7 @@
 namespace App\Tests\Functional;
 
 use App\Repository\AlbumRepository;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -10,9 +11,8 @@ class AdminAccessTest extends WebTestCase
 {
     /**
      * Delete routes are included: anonymous users must be stopped before the controller runs.
-     *
-     * @dataProvider provideProtectedUrls
      */
+    #[DataProvider('provideProtectedUrls')]
     public function testAnonymousIsRedirectedToLogin(string $url): void
     {
         $client = static::createClient();
@@ -32,9 +32,7 @@ class AdminAccessTest extends WebTestCase
         yield 'album delete' => ['/admin/album/delete/1'];
     }
 
-    /**
-     * @dataProvider provideAdminPages
-     */
+    #[DataProvider('provideAdminPages')]
     public function testAdminPageIsSuccessfulForIna(string $url): void
     {
         $client = $this->createClientLoggedAsIna();
