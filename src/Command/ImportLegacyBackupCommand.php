@@ -3,6 +3,7 @@
 namespace App\Command;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Schema\Name\OptionallyQualifiedName;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -114,7 +115,10 @@ class ImportLegacyBackupCommand extends Command
 
     private function isDatabaseEmpty(): bool
     {
-        $tables = $this->connection->createSchemaManager()->listTableNames();
+        $tables = array_map(
+            static fn (OptionallyQualifiedName $name): string => $name->getUnqualifiedName()->getValue(),
+            $this->connection->createSchemaManager()->introspectTableNames(),
+        );
 
         foreach (self::SEQUENCES as $table) {
             if (in_array(trim($table, '"'), $tables, true)
