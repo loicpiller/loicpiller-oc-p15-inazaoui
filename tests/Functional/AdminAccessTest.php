@@ -3,6 +3,7 @@
 namespace App\Tests\Functional;
 
 use App\Repository\AlbumRepository;
+use App\Repository\UserRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -62,7 +63,7 @@ class AdminAccessTest extends WebTestCase
     private function createClientLoggedAsIna(): KernelBrowser
     {
         $client = static::createClient();
-        $ina = static::getContainer()->get('security.user.provider.concrete.app_user_provider')->loadUserByIdentifier('ina');
+        $ina = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'ina@zaoui.com']);
 
         return $client->loginUser($ina);
     }

@@ -36,9 +36,12 @@ make fixtures         # ou : docker compose exec php bin/console doctrine:fixtur
 
 ## Connexion
 
-Pour se connecter avec le compte de Ina, il faut utiliser les identifiants suivants :
-- identifiant : `ina`
+Les utilisateurs se connectent avec leur email. Pour se connecter avec le compte de Ina, il faut utiliser les identifiants suivants :
+- email : `ina@zaoui.com`
 - mot de passe : `password`
+
+Avec les fixtures, les invités (`invite+1@example.com` à `invite+4@example.com`) ont aussi le mot de passe `password`.
+Les invités importés depuis la sauvegarde n'ont pas de mot de passe : ils ne peuvent pas se connecter.
 
 ## Données
 

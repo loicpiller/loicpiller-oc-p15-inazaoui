@@ -2,6 +2,8 @@
 
 namespace App\Tests\Functional;
 
+use App\Entity\User;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class LoginTest extends WebTestCase
@@ -12,11 +14,49 @@ class LoginTest extends WebTestCase
         $client->request('GET', '/admin/media');
         $client->followRedirect();
 
-        $client->submitForm('Connexion', ['_username' => 'ina', '_password' => 'password']);
+        $client->submitForm('Connexion', ['_username' => 'ina@zaoui.com', '_password' => 'password']);
 
         self::assertResponseRedirects('http://localhost/admin/media');
         $client->followRedirect();
         self::assertResponseIsSuccessful();
+    }
+
+    public function testGuestCanLogIn(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/login');
+
+        $client->submitForm('Connexion', ['_username' => 'invite+1@example.com', '_password' => 'password']);
+
+        $client->request('GET', '/admin/media');
+        self::assertResponseIsSuccessful();
+    }
+
+    /**
+     * The users of the legacy backup have no password.
+     */
+    public function testUserWithoutPasswordIsRejected(): void
+    {
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $user = new User();
+        $user->setName('Legacy guest');
+        $user->setEmail('legacy@example.com');
+        $user->setDescription(null);
+        $entityManager->persist($user);
+        $entityManager->flush();
+
+        try {
+            $client->request('GET', '/login');
+            $client->submitForm('Connexion', ['_username' => 'legacy@example.com', '_password' => 'password']);
+
+            self::assertResponseRedirects('http://localhost/login');
+            $client->request('GET', '/admin/media');
+            self::assertResponseRedirects('http://localhost/login');
+        } finally {
+            $entityManager->remove($entityManager->find(User::class, $user->getId()));
+            $entityManager->flush();
+        }
     }
 
     public function testWrongPasswordIsRejected(): void
@@ -24,7 +64,7 @@ class LoginTest extends WebTestCase
         $client = static::createClient();
         $client->request('GET', '/login');
 
-        $client->submitForm('Connexion', ['_username' => 'ina', '_password' => 'wrong']);
+        $client->submitForm('Connexion', ['_username' => 'ina@zaoui.com', '_password' => 'wrong']);
 
         self::assertResponseRedirects('http://localhost/login');
         $client->followRedirect();
