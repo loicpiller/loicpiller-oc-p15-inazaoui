@@ -32,6 +32,52 @@ class MediaFileTest extends WebTestCase
         unlink("$projectDir/public/{$media->getPath()}");
     }
 
+    public function testUploadRejectsFileThatIsNotAnImage(): void
+    {
+        $client = $this->createClientLoggedAsIna();
+
+        // The content decides, not the extension.
+        $upload = sys_get_temp_dir().'/not-an-image.jpg';
+        file_put_contents($upload, 'This is a text file.');
+
+        $this->assertUploadIsRejected($client, $upload, 'Le fichier doit être une image (JPEG, PNG ou WebP).');
+    }
+
+    public function testUploadRejectsImageLargerThan2Megabytes(): void
+    {
+        $client = $this->createClientLoggedAsIna();
+        $projectDir = static::getContainer()->getParameter('kernel.project_dir');
+
+        // A valid JPEG file, padded to 1 byte over 2 MB.
+        $upload = sys_get_temp_dir().'/too-large.jpg';
+        copy("$projectDir/fixtures/images/01.jpg", $upload);
+        file_put_contents($upload, str_repeat("\0", 2_000_001 - filesize($upload)), FILE_APPEND);
+
+        $this->assertUploadIsRejected($client, $upload, 'Le fichier ne doit pas dépasser 2 Mo.');
+    }
+
+    public function testUploadAcceptsImageOf2Megabytes(): void
+    {
+        $client = $this->createClientLoggedAsIna();
+        $projectDir = static::getContainer()->getParameter('kernel.project_dir');
+
+        $upload = sys_get_temp_dir().'/max-size.jpg';
+        copy("$projectDir/fixtures/images/01.jpg", $upload);
+        file_put_contents($upload, str_repeat("\0", 2_000_000 - filesize($upload)), FILE_APPEND);
+
+        $client->request('GET', '/admin/media/add');
+        $client->submitForm('Ajouter', [
+            'media[title]' => 'Max size',
+            'media[file]' => $upload,
+        ]);
+
+        self::assertResponseRedirects('/admin/media');
+
+        $media = static::getContainer()->get(MediaRepository::class)->findOneBy(['title' => 'Max size']);
+        self::assertNotNull($media);
+        unlink("$projectDir/public/{$media->getPath()}");
+    }
+
     public function testDeletingMediaRemovesItsFile(): void
     {
         $client = $this->createClientLoggedAsIna();
@@ -46,6 +92,20 @@ class MediaFileTest extends WebTestCase
         self::assertResponseRedirects('/admin/media');
         self::assertNull(static::getContainer()->get(MediaRepository::class)->find($id));
         self::assertFileDoesNotExist($file);
+    }
+
+    private function assertUploadIsRejected(KernelBrowser $client, string $upload, string $error): void
+    {
+        $title = 'Rejected '.basename($upload);
+        $client->request('GET', '/admin/media/add');
+        $client->submitForm('Ajouter', [
+            'media[title]' => $title,
+            'media[file]' => $upload,
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('form', $error);
+        self::assertNull(static::getContainer()->get(MediaRepository::class)->findOneBy(['title' => $title]));
     }
 
     private function createClientLoggedAsIna(): KernelBrowser
