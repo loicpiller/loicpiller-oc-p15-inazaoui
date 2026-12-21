@@ -3,6 +3,7 @@
 namespace App\Tests\Functional;
 
 use App\Repository\AlbumRepository;
+use App\Repository\UserRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -59,10 +60,32 @@ class AdminAccessTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
+    #[DataProvider('provideAlbumUrls')]
+    public function testGuestIsDeniedAlbumPages(string $url): void
+    {
+        $client = static::createClient();
+        $guest = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'invite+1@example.com']);
+        $album = static::getContainer()->get(AlbumRepository::class)->findOneBy([]);
+        $client->loginUser($guest);
+
+        $client->request('GET', sprintf($url, $album->getId()));
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertNotNull(static::getContainer()->get(AlbumRepository::class)->find($album->getId()));
+    }
+
+    public static function provideAlbumUrls(): iterable
+    {
+        yield 'album list' => ['/admin/album'];
+        yield 'album add' => ['/admin/album/add'];
+        yield 'album update' => ['/admin/album/update/%d'];
+        yield 'album delete' => ['/admin/album/delete/%d'];
+    }
+
     private function createClientLoggedAsIna(): KernelBrowser
     {
         $client = static::createClient();
-        $ina = static::getContainer()->get('security.user.provider.concrete.app_user_provider')->loadUserByIdentifier('ina');
+        $ina = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'ina@zaoui.com']);
 
         return $client->loginUser($ina);
     }

@@ -8,6 +8,7 @@ use App\Entity\User;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 class AppFixtures extends Fixture
 {
@@ -17,10 +18,13 @@ class AppFixtures extends Fixture
 
     private const MEDIAS_PER_GUEST = 2;
 
+    private const PASSWORD = 'password';
+
     private int $mediaCount = 0;
 
     public function __construct(
         private Filesystem $filesystem,
+        private UserPasswordHasherInterface $passwordHasher,
         private string $projectDir,
     ) {
     }
@@ -61,6 +65,7 @@ class AppFixtures extends Fixture
         $user->setEmail($email);
         $user->setAdmin($admin);
         $user->setDescription(null);
+        $user->setPassword($this->passwordHasher->hashPassword($user, self::PASSWORD));
 
         return $user;
     }

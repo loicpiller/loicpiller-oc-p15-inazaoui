@@ -3,6 +3,7 @@
 namespace App\Tests\Functional;
 
 use App\Repository\MediaRepository;
+use App\Repository\UserRepository;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -111,7 +112,7 @@ class MediaFileTest extends WebTestCase
     private function createClientLoggedAsIna(): KernelBrowser
     {
         $client = static::createClient();
-        $ina = static::getContainer()->get('security.user.provider.concrete.app_user_provider')->loadUserByIdentifier('ina');
+        $ina = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'ina@zaoui.com']);
 
         return $client->loginUser($ina);
     }
