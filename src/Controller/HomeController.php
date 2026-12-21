@@ -27,7 +27,7 @@ class HomeController extends AbstractController
     #[Route('/guests', name: 'guests')]
     public function guests(): Response
     {
-        $guests = $this->userRepository->findBy(['admin' => false]);
+        $guests = $this->userRepository->findBy(['admin' => false, 'blocked' => false]);
         return $this->render('front/guests.html.twig', [
             'guests' => $guests
         ]);
@@ -37,6 +37,10 @@ class HomeController extends AbstractController
     public function guest(int $id): Response
     {
         $guest = $this->userRepository->find($id);
+        if ($guest?->isBlocked()) {
+            throw $this->createNotFoundException();
+        }
+
         return $this->render('front/guest.html.twig', [
             'guest' => $guest
         ]);
@@ -50,7 +54,7 @@ class HomeController extends AbstractController
         $user = $this->userRepository->findOneBy(['admin' => true]);
 
         $medias = $album
-            ? $this->mediaRepository->findBy(['album' => $album])
+            ? $this->mediaRepository->findVisibleByAlbum($album)
             : $this->mediaRepository->findBy(['user' => $user]);
         return $this->render('front/portfolio.html.twig', [
             'albums' => $albums,

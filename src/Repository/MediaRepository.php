@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use App\Entity\Album;
 use App\Entity\Media;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -19,6 +20,20 @@ class MediaRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Media::class);
+    }
+
+    /**
+     * @return Media[] the media of the album, without the media of the blocked guests
+     */
+    public function findVisibleByAlbum(Album $album): array
+    {
+        return $this->createQueryBuilder('m')
+            ->leftJoin('m.user', 'u')
+            ->where('m.album = :album')
+            ->andWhere('u.id IS NULL OR u.blocked = false')
+            ->setParameter('album', $album)
+            ->getQuery()
+            ->getResult();
     }
 
 //    /**
