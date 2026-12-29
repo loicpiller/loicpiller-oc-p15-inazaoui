@@ -90,16 +90,16 @@ class AlbumManagementTest extends WebTestCase
         self::assertSame('Album vide', $this->connection->fetchOne('SELECT name FROM album WHERE id = ?', [$album->getId()]));
     }
 
-    /**
-     * The test does not say if the album is deleted or kept: Ina must get the list, not an error.
-     */
-    public function testDeletingAnAlbumWithMediaGoesBackToTheList(): void
+    public function testDeletingAnAlbumKeepsItsMedia(): void
     {
         $album = static::getContainer()->get(AlbumRepository::class)->findOneBy(['name' => 'Paysages']);
+        $medias = 'SELECT album_id FROM media WHERE title IN (\'Paysages 1\', \'Paysages 2\')';
 
         $this->deleteFromList($album->getId());
 
         self::assertResponseRedirects('/admin/album');
+        self::assertFalse($this->connection->fetchOne('SELECT 1 FROM album WHERE name = ?', ['Paysages']));
+        self::assertSame([null, null], $this->connection->fetchFirstColumn($medias));
     }
 
     /**
