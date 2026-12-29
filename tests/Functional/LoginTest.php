@@ -3,6 +3,7 @@
 namespace App\Tests\Functional;
 
 use App\Entity\User;
+use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -89,5 +90,37 @@ class LoginTest extends WebTestCase
 
         $client->request('GET', '/admin/media');
         self::assertResponseRedirects('http://localhost/login');
+    }
+
+    public function testUserLogsOutFromTheAdminMenu(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(static::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'invite+1@example.com']));
+
+        $client->request('GET', '/admin/media');
+        $client->clickLink('Déconnexion');
+
+        self::assertResponseRedirects('http://localhost/');
+        $client->request('GET', '/admin/media');
+        self::assertResponseRedirects('http://localhost/login');
+    }
+
+    /**
+     * A link on another site must not be able to log a user out.
+     */
+    public function testLogoutFromAnotherSiteIsRejected(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(static::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'invite+1@example.com']));
+
+        $url = $client->request('GET', '/admin/media')->selectLink('Déconnexion')->attr('href');
+        $client->request('GET', $url, server: [
+            'HTTP_REFERER' => 'https://other-site.example/',
+            'HTTP_SEC_FETCH_SITE' => 'cross-site',
+        ]);
+
+        self::assertResponseStatusCodeSame(403);
+        $client->request('GET', '/admin/media');
+        self::assertResponseIsSuccessful();
     }
 }
