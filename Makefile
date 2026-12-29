@@ -11,7 +11,7 @@ SYMFONY  = $(PHP) bin/console
 
 # Misc
 .DEFAULT_GOAL = help
-.PHONY        : help build up start down logs sh composer sf cc fixtures test-db test check
+.PHONY        : help build up start down logs sh composer sf cc fixtures test-db test coverage check
 
 ## —— Docker ————————————————————————————————————————————————————————————————
 help: ## Affiche cette aide
@@ -58,6 +58,9 @@ test-db: ## Prépare la base de test (création, migrations, fixtures)
 test: test-db ## Lance PHPUnit, ex : make test c="--filter HomeTest"
 	@$(eval c ?=)
 	@$(DOCKER_COMP) exec -e APP_ENV=test php bin/phpunit $(c)
+
+coverage: test-db ## Génère le rapport de couverture (résumé et coverage/index.html)
+	@$(DOCKER_COMP) exec -e APP_ENV=test -e XDEBUG_MODE=coverage php bin/phpunit --coverage-text --coverage-html coverage
 
 check: ## Vérifications (lint, mapping Doctrine, tests)
 	@$(SYMFONY) lint:container
