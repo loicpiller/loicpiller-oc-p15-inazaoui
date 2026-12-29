@@ -126,6 +126,20 @@ class FrontTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testUnknownGuestPageIsNotFound(): void
+    {
+        $this->client->request('GET', '/guest/999999');
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testUnknownAlbumPageIsNotFound(): void
+    {
+        $this->client->request('GET', '/portfolio/999999');
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testPortfolioShowsAllTheMediaOfIna(): void
     {
         $crawler = $this->client->request('GET', '/portfolio');
