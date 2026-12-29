@@ -41,19 +41,23 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     }
 
     /**
-     * @return list<array{guest: User, mediaCount: int}> all the guests, blocked or not, sorted by name
+     * @return list<array{guest: User, mediaCount: int}> the guests, sorted by name
      */
-    public function findGuestsWithMediaCount(): array
+    public function findGuestsWithMediaCount(bool $includeBlocked = true): array
     {
-        return $this->createQueryBuilder('u')
+        $queryBuilder = $this->createQueryBuilder('u')
             ->select('u AS guest', 'COUNT(m.id) AS mediaCount')
             ->leftJoin('u.medias', 'm')
             ->where('u.admin = false')
             ->groupBy('u.id')
             ->orderBy('u.name', 'ASC')
-            ->addOrderBy('u.id', 'ASC')
-            ->getQuery()
-            ->getResult();
+            ->addOrderBy('u.id', 'ASC');
+
+        if (!$includeBlocked) {
+            $queryBuilder->andWhere('u.blocked = false');
+        }
+
+        return $queryBuilder->getQuery()->getResult();
     }
 
     /**
