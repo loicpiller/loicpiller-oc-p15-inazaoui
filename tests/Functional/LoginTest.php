@@ -81,7 +81,8 @@ class LoginTest extends WebTestCase
     {
         $client = static::createClient();
 
-        $client->request('POST', '/login', ['_username' => 'ina@zaoui.com', '_password' => 'password'], server: [
+        $token = $client->request('GET', '/login')->filter('input[name="_csrf_token"]')->attr('value');
+        $client->request('POST', '/login', ['_username' => 'ina@zaoui.com', '_password' => 'password', '_csrf_token' => $token], server: [
             'HTTP_ORIGIN' => 'https://other-site.example',
             'HTTP_SEC_FETCH_SITE' => 'cross-site',
         ]);
