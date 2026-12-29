@@ -59,7 +59,7 @@ class MediaAccessTest extends WebTestCase
         self::assertSame($guest->getId(), $media->getUser()->getId());
         self::assertNull($media->getAlbum());
 
-        $client->request('GET', '/admin/media/delete/'.$media->getId());
+        $this->deleteFromList($client, $media->getId());
     }
 
     public function testGuestDeletesTheirMedia(): void
@@ -68,7 +68,7 @@ class MediaAccessTest extends WebTestCase
         $media = static::getContainer()->get(MediaRepository::class)->findOneBy(['user' => $guest]);
         $id = $media->getId();
 
-        $client->request('GET', "/admin/media/delete/$id");
+        $this->deleteFromList($client, $id);
 
         self::assertResponseRedirects('/admin/media');
         self::assertNull(static::getContainer()->get(MediaRepository::class)->find($id));
@@ -81,7 +81,9 @@ class MediaAccessTest extends WebTestCase
         $media = static::getContainer()->get(MediaRepository::class)->findOneBy(['user' => $other]);
         $file = static::getContainer()->getParameter('kernel.project_dir')."/public/{$media->getPath()}";
 
-        $client->request('GET', '/admin/media/delete/'.$media->getId());
+        // The token is valid: only the owner of the media can cause the 403.
+        $token = $client->request('GET', '/admin/media')->filter('input[name="_token"]')->attr('value');
+        $client->request('POST', '/admin/media/delete/'.$media->getId(), ['_token' => $token]);
 
         self::assertResponseStatusCodeSame(403);
         self::assertNotNull(static::getContainer()->get(MediaRepository::class)->find($media->getId()));
@@ -95,10 +97,16 @@ class MediaAccessTest extends WebTestCase
         $media = static::getContainer()->get(MediaRepository::class)->findOneBy(['user' => $guest]);
         $id = $media->getId();
 
-        $client->request('GET', "/admin/media/delete/$id");
+        $this->deleteFromList($client, $id);
 
         self::assertResponseRedirects('/admin/media');
         self::assertNull(static::getContainer()->get(MediaRepository::class)->find($id));
+    }
+
+    private function deleteFromList(KernelBrowser $client, int $id): void
+    {
+        $crawler = $client->request('GET', '/admin/media');
+        $client->submit($crawler->filter("form[action=\"/admin/media/delete/$id\"]")->form());
     }
 
     /**

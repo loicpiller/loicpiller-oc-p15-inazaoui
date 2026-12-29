@@ -7,6 +7,7 @@ use App\Entity\User;
 use App\Repository\UserRepository;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -66,17 +67,36 @@ class MediaManagementTest extends WebTestCase
         $this->client->request('GET', '/admin/media');
 
         self::assertSelectorCount(25, 'tbody tr');
-        self::assertSelectorExists('.pagination a[href="/admin/media?page=2"]');
+
+        $this->client->clickLink('2');
+        self::assertSelectorCount(1, 'tbody tr');
+        self::assertSelectorTextSame('.pagination .active', '2');
     }
 
-    /**
-     * The test accepts the first page, a redirect or a 404, but not a server error.
-     */
-    public function testPageZeroIsNotAServerError(): void
+    #[DataProvider('provideOutOfRangePages')]
+    public function testOutOfRangePageShowsTheNearestPage(int $page, string $expected): void
     {
-        $this->client->request('GET', '/admin/media?page=0');
+        $this->createMedias(26, $this->ina);
 
-        self::assertLessThan(500, $this->client->getResponse()->getStatusCode());
+        $this->client->request('GET', "/admin/media?page=$page");
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('.pagination .active', $expected);
+    }
+
+    public static function provideOutOfRangePages(): iterable
+    {
+        yield 'negative' => [-1, '1'];
+        yield 'zero' => [0, '1'];
+        yield 'after the last page' => [99, '2'];
+    }
+
+    public function testEmptyListHasOnePage(): void
+    {
+        $this->client->request('GET', '/admin/media');
+
+        self::assertSelectorCount(1, '.pagination .page-item');
+        self::assertSelectorTextSame('.pagination .active', '1');
     }
 
     public function testMediaWithoutFileIsRejected(): void
@@ -85,6 +105,7 @@ class MediaManagementTest extends WebTestCase
         $this->client->submitForm('Ajouter', ['media[title]' => 'No file']);
 
         self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('form', 'L\'image est obligatoire.');
     }
 
     public function testMediaWithoutTitleIsRejected(): void
@@ -96,15 +117,16 @@ class MediaManagementTest extends WebTestCase
 
         $this->client->request('GET', '/admin/media/add');
         $this->client->submitForm('Ajouter', ['media[title]' => '', 'media[file]' => $upload]);
-        // The controller moves the file before the insert fails.
         $this->files = [$upload, ...array_diff(glob("$projectDir/public/uploads/*"), $uploads)];
 
         self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('form', 'Le titre est obligatoire.');
+        self::assertSame([$upload], $this->files);
     }
 
     public function testUnknownMediaIsNotFound(): void
     {
-        $this->client->request('GET', '/admin/media/delete/999999');
+        $this->client->request('POST', '/admin/media/delete/999999');
 
         self::assertResponseStatusCodeSame(404);
     }
@@ -119,6 +141,16 @@ class MediaManagementTest extends WebTestCase
         $this->client->request('GET', '/admin/media/delete/'.$media->getId());
 
         self::assertResponseStatusCodeSame(405);
+    }
+
+    public function testDeletingRequiresAValidCsrfToken(): void
+    {
+        [$media] = $this->createMedias(1, $this->ina);
+
+        $this->client->request('POST', '/admin/media/delete/'.$media->getId(), ['_token' => 'invalid']);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame(1, $this->connection->fetchOne('SELECT COUNT(*) FROM media'));
     }
 
     /**
