@@ -7,6 +7,7 @@ use App\Entity\User;
 use App\Repository\UserRepository;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -66,17 +67,36 @@ class MediaManagementTest extends WebTestCase
         $this->client->request('GET', '/admin/media');
 
         self::assertSelectorCount(25, 'tbody tr');
-        self::assertSelectorExists('.pagination a[href="/admin/media?page=2"]');
+
+        $this->client->clickLink('2');
+        self::assertSelectorCount(1, 'tbody tr');
+        self::assertSelectorTextSame('.pagination .active', '2');
     }
 
-    /**
-     * The test accepts the first page, a redirect or a 404, but not a server error.
-     */
-    public function testPageZeroIsNotAServerError(): void
+    #[DataProvider('provideOutOfRangePages')]
+    public function testOutOfRangePageShowsTheNearestPage(int $page, string $expected): void
     {
-        $this->client->request('GET', '/admin/media?page=0');
+        $this->createMedias(26, $this->ina);
 
-        self::assertLessThan(500, $this->client->getResponse()->getStatusCode());
+        $this->client->request('GET', "/admin/media?page=$page");
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('.pagination .active', $expected);
+    }
+
+    public static function provideOutOfRangePages(): iterable
+    {
+        yield 'negative' => [-1, '1'];
+        yield 'zero' => [0, '1'];
+        yield 'after the last page' => [99, '2'];
+    }
+
+    public function testEmptyListHasOnePage(): void
+    {
+        $this->client->request('GET', '/admin/media');
+
+        self::assertSelectorCount(1, '.pagination .page-item');
+        self::assertSelectorTextSame('.pagination .active', '1');
     }
 
     public function testMediaWithoutFileIsRejected(): void

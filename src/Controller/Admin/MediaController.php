@@ -16,6 +16,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class MediaController extends AbstractController
 {
+    private const MEDIAS_PER_PAGE = 25;
+
     public function __construct(
         private MediaRepository $mediaRepository,
         private EntityManagerInterface $entityManager,
@@ -26,26 +28,26 @@ class MediaController extends AbstractController
     #[Route('/admin/media', name: 'admin_media_index')]
     public function index(Request $request): Response
     {
-        $page = $request->query->getInt('page', 1);
-
         $criteria = [];
 
         if (!$this->isGranted('ROLE_ADMIN')) {
             $criteria['user'] = $this->getUser();
         }
 
+        $totalPages = max(1, (int) ceil($this->mediaRepository->count($criteria) / self::MEDIAS_PER_PAGE));
+        $page = min(max(1, $request->query->getInt('page', 1)), $totalPages);
+
         $medias = $this->mediaRepository->findBy(
             $criteria,
             ['id' => 'ASC'],
-            25,
-            25 * ($page - 1)
+            self::MEDIAS_PER_PAGE,
+            self::MEDIAS_PER_PAGE * ($page - 1)
         );
-        $total = $this->mediaRepository->count($criteria);
 
         return $this->render('admin/media/index.html.twig', [
             'medias' => $medias,
-            'total' => $total,
-            'page' => $page
+            'totalPages' => $totalPages,
+            'page' => $page,
         ]);
     }
 
