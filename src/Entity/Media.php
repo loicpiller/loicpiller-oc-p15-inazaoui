@@ -26,8 +26,10 @@ class Media
     private string $path;
 
     #[ORM\Column]
-    private string $title;
+    #[Assert\NotBlank(message: 'Le titre est obligatoire.')]
+    private ?string $title = null;
 
+    #[Assert\NotNull(message: 'L\'image est obligatoire.')]
     #[Assert\Image(
         maxSize: '2M',
         mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
@@ -62,12 +64,12 @@ class Media
         $this->path = $path;
     }
 
-    public function getTitle(): string
+    public function getTitle(): ?string
     {
         return $this->title;
     }
 
-    public function setTitle(string $title): void
+    public function setTitle(?string $title): void
     {
         $this->title = $title;
     }

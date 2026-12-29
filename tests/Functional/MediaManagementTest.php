@@ -85,6 +85,7 @@ class MediaManagementTest extends WebTestCase
         $this->client->submitForm('Ajouter', ['media[title]' => 'No file']);
 
         self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('form', 'L\'image est obligatoire.');
     }
 
     public function testMediaWithoutTitleIsRejected(): void
@@ -96,10 +97,11 @@ class MediaManagementTest extends WebTestCase
 
         $this->client->request('GET', '/admin/media/add');
         $this->client->submitForm('Ajouter', ['media[title]' => '', 'media[file]' => $upload]);
-        // The controller moves the file before the insert fails.
         $this->files = [$upload, ...array_diff(glob("$projectDir/public/uploads/*"), $uploads)];
 
         self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('form', 'Le titre est obligatoire.');
+        self::assertSame([$upload], $this->files);
     }
 
     public function testUnknownMediaIsNotFound(): void

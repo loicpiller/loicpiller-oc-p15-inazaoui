@@ -76,6 +76,18 @@ class AlbumManagementTest extends WebTestCase
         $this->client->submitForm('Ajouter', ['album[name]' => '']);
 
         self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('form', 'Le nom est obligatoire.');
+    }
+
+    public function testAlbumNameCannotBeRemoved(): void
+    {
+        $album = static::getContainer()->get(AlbumRepository::class)->findOneBy(['name' => 'Album vide']);
+
+        $this->client->request('GET', '/admin/album/update/'.$album->getId());
+        $this->client->submitForm('Modifier', ['album[name]' => '']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Album vide', $this->connection->fetchOne('SELECT name FROM album WHERE id = ?', [$album->getId()]));
     }
 
     /**

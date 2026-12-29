@@ -44,7 +44,7 @@ class AlbumController extends AbstractController
             return $this->redirectToRoute('admin_album_index');
         }
 
-        return $this->render('admin/album/add.html.twig', ['form' => $form->createView()]);
+        return $this->render('admin/album/add.html.twig', ['form' => $form]);
     }
 
     #[Route('/admin/album/update/{id}', name: 'admin_album_update')]
@@ -59,7 +59,7 @@ class AlbumController extends AbstractController
             return $this->redirectToRoute('admin_album_index');
         }
 
-        return $this->render('admin/album/update.html.twig', ['form' => $form->createView()]);
+        return $this->render('admin/album/update.html.twig', ['form' => $form]);
     }
 
     #[Route('/admin/album/delete/{id}', name: 'admin_album_delete', methods: ['POST'])]
