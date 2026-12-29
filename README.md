@@ -32,6 +32,7 @@ make fixtures         # ou : docker compose exec php bin/console doctrine:fixtur
 | `make composer c='req vendor/package'` | Lance une commande Composer |
 | `make fixtures` | Recharge la base avec les fixtures |
 | `make test` | Lance PHPUnit |
+| `make coverage` | Lance PHPUnit et génère le rapport de couverture |
 | `make check` | Vérifications (lint, mapping Doctrine, tests) |
 
 ## Connexion
@@ -62,6 +63,18 @@ Pour repartir d'une base vide :
 docker compose exec php bin/console doctrine:database:drop --force
 docker compose exec php bin/console doctrine:database:create
 ```
+
+## Tests
+
+`make test` prépare une base dédiée (`app_test`), y charge le jeu de données de
+`tests/Fixtures/TestFixtures.php`, puis lance PHPUnit :
+
+- `tests/Unit` : classes testées sans base de données ;
+- `tests/Integration` : repositories et commandes, avec la base de test ;
+- `tests/Functional` : pages du site, avec des requêtes HTTP.
+
+`make coverage` affiche aussi le taux de couverture et écrit le rapport détaillé dans
+`coverage/index.html`. Le taux de lignes couvertes doit rester supérieur à 70 %.
 
 ## Production
 

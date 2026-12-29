@@ -1,0 +1,149 @@
+<?php
+
+namespace App\Tests\Functional;
+
+use App\Entity\Media;
+use App\Entity\User;
+use App\Repository\UserRepository;
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+class MediaManagementTest extends WebTestCase
+{
+    private KernelBrowser $client;
+    private Connection $connection;
+    private User $ina;
+
+    /**
+     * @var string[]
+     */
+    private array $files = [];
+
+    /**
+     * The rollback in tearDown() restores the fixtures. The kernel must not reboot between
+     * two requests, because a reboot opens another connection.
+     */
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->client->disableReboot();
+        $this->ina = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'ina@zaoui.com']);
+        $this->client->loginUser($this->ina);
+        $this->connection = static::getContainer()->get(Connection::class);
+        $this->connection->beginTransaction();
+        $this->connection->executeStatement('DELETE FROM media');
+    }
+
+    protected function tearDown(): void
+    {
+        $this->connection->rollBack();
+        foreach ($this->files as $file) {
+            @unlink($file);
+        }
+
+        parent::tearDown();
+    }
+
+    public function testMediaWithoutUserIsListed(): void
+    {
+        $this->createMedias(1, null);
+
+        $this->client->request('GET', '/admin/media');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorCount(1, 'tbody tr');
+    }
+
+    /**
+     * A page holds 25 media.
+     */
+    public function testListLinksToTheSecondPageFrom26Medias(): void
+    {
+        $this->createMedias(26, $this->ina);
+
+        $this->client->request('GET', '/admin/media');
+
+        self::assertSelectorCount(25, 'tbody tr');
+        self::assertSelectorExists('.pagination a[href="/admin/media?page=2"]');
+    }
+
+    /**
+     * The test accepts the first page, a redirect or a 404, but not a server error.
+     */
+    public function testPageZeroIsNotAServerError(): void
+    {
+        $this->client->request('GET', '/admin/media?page=0');
+
+        self::assertLessThan(500, $this->client->getResponse()->getStatusCode());
+    }
+
+    public function testMediaWithoutFileIsRejected(): void
+    {
+        $this->client->request('GET', '/admin/media/add');
+        $this->client->submitForm('Ajouter', ['media[title]' => 'No file']);
+
+        self::assertResponseStatusCodeSame(422);
+    }
+
+    public function testMediaWithoutTitleIsRejected(): void
+    {
+        $projectDir = static::getContainer()->getParameter('kernel.project_dir');
+        $upload = sys_get_temp_dir().'/no-title.jpg';
+        copy("$projectDir/fixtures/images/01.jpg", $upload);
+        $uploads = glob("$projectDir/public/uploads/*");
+
+        $this->client->request('GET', '/admin/media/add');
+        $this->client->submitForm('Ajouter', ['media[title]' => '', 'media[file]' => $upload]);
+        // The controller moves the file before the insert fails.
+        $this->files = [$upload, ...array_diff(glob("$projectDir/public/uploads/*"), $uploads)];
+
+        self::assertResponseStatusCodeSame(422);
+    }
+
+    public function testUnknownMediaIsNotFound(): void
+    {
+        $this->client->request('GET', '/admin/media/delete/999999');
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * A link on another site must not be able to delete a media.
+     */
+    public function testDeletingWithGetIsNotAllowed(): void
+    {
+        [$media] = $this->createMedias(1, $this->ina);
+
+        $this->client->request('GET', '/admin/media/delete/'.$media->getId());
+
+        self::assertResponseStatusCodeSame(405);
+    }
+
+    /**
+     * @return Media[]
+     */
+    private function createMedias(int $count, ?User $user): array
+    {
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $projectDir = static::getContainer()->getParameter('kernel.project_dir');
+        $medias = [];
+
+        for ($i = 1; $i <= $count; ++$i) {
+            $path = "uploads/test-media-$i.jpg";
+            $this->files[] = "$projectDir/public/$path";
+            copy("$projectDir/fixtures/images/01.jpg", "$projectDir/public/$path");
+
+            $media = new Media();
+            $media->setUser($user);
+            $media->setTitle("Media $i");
+            $media->setPath($path);
+            $entityManager->persist($media);
+            $medias[] = $media;
+        }
+        $entityManager->flush();
+
+        return $medias;
+    }
+}

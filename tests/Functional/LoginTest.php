@@ -73,4 +73,20 @@ class LoginTest extends WebTestCase
         $client->request('GET', '/admin/media');
         self::assertResponseRedirects('http://localhost/login');
     }
+
+    /**
+     * A form on another site must not be able to log a visitor in.
+     */
+    public function testLoginFromAnotherSiteIsRejected(): void
+    {
+        $client = static::createClient();
+
+        $client->request('POST', '/login', ['_username' => 'ina@zaoui.com', '_password' => 'password'], server: [
+            'HTTP_ORIGIN' => 'https://other-site.example',
+            'HTTP_SEC_FETCH_SITE' => 'cross-site',
+        ]);
+
+        $client->request('GET', '/admin/media');
+        self::assertResponseRedirects('http://localhost/login');
+    }
 }
