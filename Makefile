@@ -53,7 +53,7 @@ fixtures: ## Recharge la base avec les fixtures
 test-db: ## Prépare la base de test (création, migrations, fixtures)
 	@$(SYMFONY) --env=test doctrine:database:create --if-not-exists --quiet
 	@$(SYMFONY) --env=test doctrine:migrations:migrate --no-interaction --allow-no-migration --quiet
-	@$(SYMFONY) --env=test doctrine:fixtures:load --no-interaction --quiet
+	@$(SYMFONY) --env=test doctrine:fixtures:load --group=test --no-interaction --quiet
 
 test: test-db ## Lance PHPUnit, ex : make test c="--filter HomeTest"
 	@$(eval c ?=)
