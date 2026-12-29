@@ -37,7 +37,7 @@ class HomeController extends AbstractController
     public function guest(int $id): Response
     {
         $guest = $this->userRepository->find($id);
-        if ($guest?->isBlocked()) {
+        if (null === $guest || $guest->isBlocked()) {
             throw $this->createNotFoundException();
         }
 
@@ -50,7 +50,10 @@ class HomeController extends AbstractController
     public function portfolio(?int $id = null): Response
     {
         $albums = $this->albumRepository->findAll();
-        $album = $id ? $this->albumRepository->find($id) : null;
+        $album = null !== $id ? $this->albumRepository->find($id) : null;
+        if (null !== $id && null === $album) {
+            throw $this->createNotFoundException();
+        }
         $user = $this->userRepository->findOneBy(['admin' => true]);
 
         $medias = $album
