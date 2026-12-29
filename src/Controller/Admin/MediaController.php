@@ -11,6 +11,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class MediaController extends AbstractController
@@ -71,7 +72,8 @@ class MediaController extends AbstractController
         return $this->render('admin/media/add.html.twig', ['form' => $form]);
     }
 
-    #[Route('/admin/media/delete/{id}', name: 'admin_media_delete')]
+    #[Route('/admin/media/delete/{id}', name: 'admin_media_delete', methods: ['POST'])]
+    #[IsCsrfTokenValid('media-delete')]
     #[IsGranted(MediaVoter::MANAGE, subject: 'media')]
     public function delete(Media $media): Response
     {

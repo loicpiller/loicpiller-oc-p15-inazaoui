@@ -104,7 +104,7 @@ class MediaManagementTest extends WebTestCase
 
     public function testUnknownMediaIsNotFound(): void
     {
-        $this->client->request('GET', '/admin/media/delete/999999');
+        $this->client->request('POST', '/admin/media/delete/999999');
 
         self::assertResponseStatusCodeSame(404);
     }
@@ -119,6 +119,16 @@ class MediaManagementTest extends WebTestCase
         $this->client->request('GET', '/admin/media/delete/'.$media->getId());
 
         self::assertResponseStatusCodeSame(405);
+    }
+
+    public function testDeletingRequiresAValidCsrfToken(): void
+    {
+        [$media] = $this->createMedias(1, $this->ina);
+
+        $this->client->request('POST', '/admin/media/delete/'.$media->getId(), ['_token' => 'invalid']);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame(1, $this->connection->fetchOne('SELECT COUNT(*) FROM media'));
     }
 
     /**

@@ -88,7 +88,8 @@ class MediaFileTest extends WebTestCase
         $file = "$projectDir/public/{$media->getPath()}";
         self::assertFileExists($file);
 
-        $client->request('GET', "/admin/media/delete/$id");
+        $crawler = $client->request('GET', '/admin/media');
+        $client->submit($crawler->filter("form[action=\"/admin/media/delete/$id\"]")->form());
 
         self::assertResponseRedirects('/admin/media');
         self::assertNull(static::getContainer()->get(MediaRepository::class)->find($id));
