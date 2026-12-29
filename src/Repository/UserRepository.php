@@ -40,6 +40,32 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         $this->getEntityManager()->flush();
     }
 
+    /**
+     * @return list<array{guest: User, mediaCount: int}> all the guests, blocked or not, sorted by name
+     */
+    public function findGuestsWithMediaCount(): array
+    {
+        return $this->createQueryBuilder('u')
+            ->select('u AS guest', 'COUNT(m.id) AS mediaCount')
+            ->leftJoin('u.medias', 'm')
+            ->where('u.admin = false')
+            ->groupBy('u.id')
+            ->orderBy('u.name', 'ASC')
+            ->addOrderBy('u.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * @param int[] $ids
+     *
+     * @return User[] the guests among the given IDs: Ina is never part of the result
+     */
+    public function findGuestsByIds(array $ids): array
+    {
+        return $this->findBy(['id' => $ids, 'admin' => false]);
+    }
+
 //    /**
 //     * @return User[] Returns an array of User objects
 //     */
