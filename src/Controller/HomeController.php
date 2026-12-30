@@ -41,7 +41,7 @@ class HomeController extends AbstractController
         }
 
         return $this->render('front/guest.html.twig', [
-            'guest' => $guest
+            'guest' => $guest,
         ]);
     }
 
@@ -58,10 +58,11 @@ class HomeController extends AbstractController
         $medias = $album
             ? $this->mediaRepository->findVisibleByAlbum($album)
             : $this->mediaRepository->findBy(['user' => $user]);
+
         return $this->render('front/portfolio.html.twig', [
             'albums' => $albums,
             'album' => $album,
-            'medias' => $medias
+            'medias' => $medias,
         ]);
     }
 

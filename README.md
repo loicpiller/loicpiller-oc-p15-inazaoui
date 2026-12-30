@@ -33,7 +33,9 @@ make fixtures         # ou : docker compose exec php bin/console doctrine:fixtur
 | `make fixtures` | Recharge la base avec les fixtures |
 | `make test` | Lance PHPUnit |
 | `make coverage` | Lance PHPUnit et génère le rapport de couverture |
-| `make check` | Vérifications (lint, mapping Doctrine, tests) |
+| `make cs` / `make cs-fix` | Vérifie / corrige le style du code (PHP-CS-Fixer) |
+| `make phpstan` | Lance l'analyse statique (PHPStan) |
+| `make check` | Vérifications (style, lint, analyse statique, mapping Doctrine, tests) |
 
 ## Connexion
 
@@ -75,6 +77,14 @@ docker compose exec php bin/console doctrine:database:create
 
 `make coverage` affiche aussi le taux de couverture et écrit le rapport détaillé dans
 `coverage/index.html`. Le taux de lignes couvertes doit rester supérieur à 70 %.
+
+## Intégration continue
+
+GitHub Actions (`.github/workflows/ci.yaml`) s'exécute à chaque push sur `main` ou `develop`
+et sur chaque pull request :
+
+- `Code quality` : PHP-CS-Fixer, PHPStan, lint du conteneur, des fichiers YAML et Twig ;
+- `Tests` : mapping Doctrine, PHPUnit, et échec si le taux de lignes couvertes ne dépasse pas 70 %.
 
 ## Production
 
