@@ -27,9 +27,8 @@ class HomeController extends AbstractController
     #[Route('/guests', name: 'guests')]
     public function guests(): Response
     {
-        $guests = $this->userRepository->findBy(['admin' => false, 'blocked' => false]);
         return $this->render('front/guests.html.twig', [
-            'guests' => $guests
+            'guests' => $this->userRepository->findGuestsWithMediaCount(includeBlocked: false),
         ]);
     }
 
