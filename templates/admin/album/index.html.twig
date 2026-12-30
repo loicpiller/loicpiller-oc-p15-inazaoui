@@ -16,9 +16,12 @@
         {% for album in albums %}
             <tr>
                 <td>{{ album.name }}</td>
-                <td>
+                <td class="d-flex gap-2">
                     <a href="{{ path('admin_album_update', {id: album.id}) }}" class="btn btn-warning">Modifier</a>
-                    <a href="{{ path('admin_album_delete', {id: album.id}) }}" class="btn btn-danger">Supprimer</a>
+                    <form method="post" action="{{ path('admin_album_delete', {id: album.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('album-delete') }}">
+                        <button type="submit" class="btn btn-danger">Supprimer</button>
+                    </form>
                 </td>
             </tr>
         {% endfor %}

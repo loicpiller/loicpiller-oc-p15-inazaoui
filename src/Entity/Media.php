@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\MediaRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: MediaRepository::class)]
 class Media
@@ -14,18 +15,29 @@ class Media
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\ManyToOne(targetEntity: User::class, inversedBy: "medias", fetch: "EAGER")]
+    #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'medias', fetch: 'EAGER')]
+    #[ORM\JoinColumn(onDelete: 'CASCADE')]
     private ?User $user = null;
 
-    #[ORM\ManyToOne(targetEntity: Album::class, fetch: "EAGER")]
+    #[ORM\ManyToOne(targetEntity: Album::class, fetch: 'EAGER')]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?Album $album = null;
 
     #[ORM\Column]
     private string $path;
 
     #[ORM\Column]
-    private string $title;
+    #[Assert\NotBlank(message: 'Le titre est obligatoire.')]
+    private ?string $title = null;
 
+    #[Assert\NotNull(message: 'L\'image est obligatoire.')]
+    #[Assert\Image(
+        maxSize: '2M',
+        mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+        maxSizeMessage: 'Le fichier ne doit pas dépasser 2 Mo.',
+        mimeTypesMessage: 'Le fichier doit être une image (JPEG, PNG ou WebP).',
+        uploadIniSizeErrorMessage: 'Le fichier ne doit pas dépasser 2 Mo.',
+    )]
     private ?UploadedFile $file = null;
 
     public function getId(): ?int
@@ -53,12 +65,12 @@ class Media
         $this->path = $path;
     }
 
-    public function getTitle(): string
+    public function getTitle(): ?string
     {
         return $this->title;
     }
 
-    public function setTitle(string $title): void
+    public function setTitle(?string $title): void
     {
         $this->title = $title;
     }

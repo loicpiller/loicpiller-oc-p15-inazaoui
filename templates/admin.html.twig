@@ -19,15 +19,23 @@
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link" href="">
+                                <a class="nav-link" href="{{ path('admin_guest_index') }}">
                                     Invités
                                 </a>
                             </li>
                         {% endif %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ logout_path() }}">Déconnexion</a>
+                        </li>
                     </ul>
                 </div>
             </nav>
             <main class="col-md-9 ms-sm-auto col-lg-10 p-4">
+                {% for type, messages in app.flashes %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ type }}" role="alert">{{ message }}</div>
+                    {% endfor %}
+                {% endfor %}
                 {% block admin %}{% endblock %}
             </main>
         </div>

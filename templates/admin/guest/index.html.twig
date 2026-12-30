@@ -1,0 +1,68 @@
+{% extends 'admin.html.twig' %}
+
+{% block admin %}
+    <div class="d-flex justify-content-between align-items-center">
+        <h1>Invités</h1>
+        <a href="{{ path('admin_guest_add') }}" class="btn btn-primary">Ajouter</a>
+    </div>
+
+    {# The checkboxes of the table belong to this form through their "form" attribute. #}
+    <form id="guest-selection" method="post" action="{{ path('admin_guest_access') }}" class="d-flex gap-2 my-3">
+        <input type="hidden" name="_token" value="{{ csrf_token('guest-access') }}">
+        <button type="submit" name="access" value="revoke" class="btn btn-outline-danger">Révoquer l'accès de la sélection</button>
+        <button type="submit" name="access" value="restore" class="btn btn-outline-success">Rétablir l'accès de la sélection</button>
+    </form>
+
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th><span class="visually-hidden">Sélection</span></th>
+                <th>Nom</th>
+                <th>Email</th>
+                <th>Médias</th>
+                <th>Accès</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in guests %}
+                {% set guest = row.guest %}
+                <tr data-guest="{{ guest.email }}">
+                    <td>
+                        <input type="checkbox" class="form-check-input" form="guest-selection" name="ids[]" value="{{ guest.id }}" id="guest-{{ guest.id }}" aria-label="Sélectionner {{ guest.name }}">
+                    </td>
+                    <td><label for="guest-{{ guest.id }}">{{ guest.name }}</label></td>
+                    <td>{{ guest.email }}</td>
+                    <td>{{ row.mediaCount }}</td>
+                    <td>
+                        {% if guest.blocked %}
+                            <span class="badge text-bg-danger">Bloqué</span>
+                        {% else %}
+                            <span class="badge text-bg-success">Actif</span>
+                        {% endif %}
+                    </td>
+                    <td class="d-flex gap-2">
+                        <form method="post" action="{{ path('admin_guest_access') }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('guest-access') }}">
+                            <input type="hidden" name="ids[]" value="{{ guest.id }}">
+                            {% if guest.blocked %}
+                                <button type="submit" name="access" value="restore" class="btn btn-success">Débloquer</button>
+                            {% else %}
+                                <button type="submit" name="access" value="revoke" class="btn btn-warning">Bloquer</button>
+                            {% endif %}
+                        </form>
+                        <form method="post" action="{{ path('admin_guest_delete', {id: guest.id}) }}"
+                              onsubmit="return confirm('Supprimer {{ guest.name|e('js') }} et ses {{ row.mediaCount }} média(s) ?')">
+                            <input type="hidden" name="_token" value="{{ csrf_token('guest-delete-' ~ guest.id) }}">
+                            <button type="submit" class="btn btn-danger">Supprimer</button>
+                        </form>
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="6">Aucun invité.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

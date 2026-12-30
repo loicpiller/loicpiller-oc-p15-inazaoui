@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Code quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: intl, pdo_pgsql
+          coverage: none
+
+      - uses: ramsey/composer-install@4.0.0
+
+      - name: Composer files
+        run: composer validate --strict --no-check-publish
+
+      - name: PHP-CS-Fixer
+        if: ${{ !cancelled() }}
+        run: vendor/bin/php-cs-fixer check --diff
+
+      # PHPStan reads the dev container, which lint:container builds.
+      - name: Service container
+        if: ${{ !cancelled() }}
+        run: php bin/console lint:container
+
+      - name: PHPStan
+        if: ${{ !cancelled() }}
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=512M
+
+      - name: YAML files
+        if: ${{ !cancelled() }}
+        run: php bin/console lint:yaml config .github
+
+      - name: Twig templates
+        if: ${{ !cancelled() }}
+        run: php bin/console lint:twig templates
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      # Same values as DATABASE_URL in .env
+      database:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_DB: app
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: '!ChangeMe!'
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -d app -U app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      APP_ENV: test
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: intl, pdo_pgsql
+          coverage: xdebug
+
+      - uses: ramsey/composer-install@4.0.0
+
+      - name: Create the test database
+        run: |
+          php bin/console doctrine:database:create --if-not-exists
+          php bin/console doctrine:migrations:migrate --no-interaction
+
+      - name: Doctrine mapping and migrations
+        run: php bin/console doctrine:schema:validate
+
+      - name: Load the test fixtures
+        run: php bin/console doctrine:fixtures:load --group=test --no-interaction
+
+      - name: PHPUnit
+        run: php bin/phpunit --coverage-text --coverage-clover=var/coverage.xml
+
+      # PHPUnit has no option to require a minimum coverage.
+      - name: Line coverage above 70%
+        run: |
+          php -r '
+            $metrics = simplexml_load_file("var/coverage.xml")->project->metrics;
+            $rate = 100 * (int) $metrics["coveredstatements"] / (int) $metrics["statements"];
+            printf("Line coverage: %.2f%%\n", $rate);
+            exit($rate > 70 ? 0 : 1);
+          '
