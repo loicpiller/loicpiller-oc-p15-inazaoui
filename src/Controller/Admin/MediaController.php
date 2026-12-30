@@ -62,9 +62,9 @@ class MediaController extends AbstractController
             if (!$this->isGranted('ROLE_ADMIN')) {
                 $media->setUser($this->getUser());
             }
-            $fileName = md5(uniqid()) . '.' . $media->getFile()->guessExtension();
-            $media->setPath('uploads/' . $fileName);
-            $media->getFile()->move($this->projectDir . '/public/uploads', $fileName);
+            $fileName = md5(uniqid()).'.'.$media->getFile()->guessExtension();
+            $media->setPath('uploads/'.$fileName);
+            $media->getFile()->move($this->projectDir.'/public/uploads', $fileName);
             $this->entityManager->persist($media);
             $this->entityManager->flush();
 
@@ -81,7 +81,7 @@ class MediaController extends AbstractController
     {
         $this->entityManager->remove($media);
         $this->entityManager->flush();
-        unlink($this->projectDir . '/public/' . $media->getPath());
+        unlink($this->projectDir.'/public/'.$media->getPath());
 
         return $this->redirectToRoute('admin_media_index');
     }
