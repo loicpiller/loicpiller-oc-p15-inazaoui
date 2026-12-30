@@ -11,7 +11,7 @@ SYMFONY  = $(PHP) bin/console
 
 # Misc
 .DEFAULT_GOAL = help
-.PHONY        : help build up start down logs sh composer sf cc fixtures test-db test coverage check
+.PHONY        : help build up start down logs sh composer sf cc fixtures test-db test coverage cs cs-fix phpstan check
 
 ## —— Docker ————————————————————————————————————————————————————————————————
 help: ## Affiche cette aide
@@ -62,8 +62,18 @@ test: test-db ## Lance PHPUnit, ex : make test c="--filter HomeTest"
 coverage: test-db ## Génère le rapport de couverture (résumé et coverage/index.html)
 	@$(DOCKER_COMP) exec -e APP_ENV=test -e XDEBUG_MODE=coverage php bin/phpunit --coverage-text --coverage-html coverage
 
-check: ## Vérifications (lint, mapping Doctrine, tests)
+cs: ## Vérifie le style du code
+	@$(PHP) vendor/bin/php-cs-fixer check --diff
+
+cs-fix: ## Corrige le style du code
+	@$(PHP) vendor/bin/php-cs-fixer fix
+
+phpstan: ## Lance l'analyse statique
+	@$(PHP) vendor/bin/phpstan analyse --memory-limit=512M
+
+check: cs ## Vérifications (style, lint, analyse statique, mapping Doctrine, tests)
 	@$(SYMFONY) lint:container
+	@$(MAKE) --no-print-directory phpstan
 	@$(SYMFONY) lint:yaml config
 	@$(SYMFONY) lint:twig templates
 	@$(SYMFONY) doctrine:schema:validate
